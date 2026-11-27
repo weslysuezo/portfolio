@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 import { chatText, suggestedQuestions } from "@/data/chat";
 import { LIMITS } from "@/lib/chat/validate";
 
@@ -8,6 +15,15 @@ type Message = { role: "user" | "assistant"; content: string };
 type Status = "idle" | "waiting" | "streaming" | "error";
 
 const GENERIC_ERROR = "Something went wrong. Please try again.";
+
+// Below the "sm" breakpoint the panel fills the screen and acts as a modal dialog.
+const PHONE_QUERY = "(max-width: 639px)";
+
+function subscribePhone(onChange: () => void) {
+  const mq = window.matchMedia(PHONE_QUERY);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
 
 export default function ChatWidget() {
   const [open, setOpen] = useState(false);
@@ -22,6 +38,24 @@ export default function ChatWidget() {
   const endRef = useRef<HTMLDivElement>(null);
 
   const busy = status === "waiting" || status === "streaming";
+
+  const isPhone = useSyncExternalStore(
+    subscribePhone,
+    () => window.matchMedia(PHONE_QUERY).matches,
+    () => false,
+  );
+  const fullScreen = open && isPhone;
+
+  // While the chat fills the screen, the page behind it can't be focused, clicked, or scrolled
+  useEffect(() => {
+    const page = document.getElementById("page");
+    if (page) page.inert = fullScreen;
+    document.body.style.overflow = fullScreen ? "hidden" : "";
+    return () => {
+      if (page) page.inert = false;
+      document.body.style.overflow = "";
+    };
+  }, [fullScreen]);
 
   // Focus the input when the panel opens; return focus to the chat button when it closes
   const returnFocus = useRef(false);
@@ -158,7 +192,7 @@ export default function ChatWidget() {
       <div
         id="chat-panel"
         role="dialog"
-        aria-modal="false"
+        aria-modal={fullScreen}
         aria-labelledby="chat-title"
         hidden={!open}
         onKeyDown={(e) => e.key === "Escape" && close()}

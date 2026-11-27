@@ -57,6 +57,12 @@ export async function POST(request: Request) {
   }
 
   // 2. Read and validate the body
+  // Reject oversized bodies before reading them
+  const declaredSize = Number(request.headers.get("content-length") ?? 0);
+  if (declaredSize > LIMITS.maxBodyBytes) {
+    return errorResponse(413, "That message is too long.");
+  }
+
   let body: unknown;
   try {
     const text = await request.text();
