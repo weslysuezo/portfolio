@@ -4,7 +4,9 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import InlineScript from "@/components/InlineScript";
 import ChatWidget from "@/components/chat/ChatWidget";
+import PointerGlow from "@/components/PointerGlow";
 import { themeScript } from "@/lib/theme";
+import { publicFileExists } from "@/lib/files";
 import { profile } from "@/data/profile";
 import { siteDescription, siteTitle, siteUrl } from "@/lib/site";
 import "./globals.css";
@@ -57,13 +59,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           >
             Skip to content
           </a>
-          <Navbar />
+          <Navbar showResume={publicFileExists(profile.resumeUrl)} />
           <main id="main" className="flex-1">
             {children}
           </main>
           <Footer />
         </div>
         <ChatWidget />
+        <PointerGlow />
       </body>
     </html>
   );

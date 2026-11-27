@@ -1,6 +1,7 @@
 // Checks the chat request body before anything is sent to the AI provider.
 
-import type Anthropic from "@anthropic-ai/sdk";
+// One chat turn as the browser sends it. The route converts it to Gemini's format.
+export type ChatMessage = { role: "user" | "assistant"; content: string };
 
 export const LIMITS = {
   maxMessages: 20, // conversation turns kept per request
@@ -10,7 +11,7 @@ export const LIMITS = {
 } as const;
 
 type Result =
-  | { ok: true; messages: Anthropic.MessageParam[] }
+  | { ok: true; messages: ChatMessage[] }
   | { ok: false; error: string };
 
 export function validateMessages(body: unknown): Result {
@@ -29,7 +30,7 @@ export function validateMessages(body: unknown): Result {
     };
   }
 
-  const messages: Anthropic.MessageParam[] = [];
+  const messages: ChatMessage[] = [];
   let total = 0;
 
   for (const item of raw) {

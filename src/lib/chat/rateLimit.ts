@@ -2,8 +2,8 @@
 //
 // Limits: a short burst limit and a daily limit per visitor (by IP address).
 // Note: on Vercel, memory is per server instance and resets on cold starts,
-// so this is a basic guard against abuse, not an exact count. Your monthly
-// spending limit on the AI account is the real safety net.
+// so this is a basic guard against abuse, not an exact count. Gemini's own
+// free-tier limits (or a spending cap, if you turn on billing) are the real safety net.
 
 const WINDOWS = [
   { name: "minute", ms: 60_000, max: 5 },

@@ -8,6 +8,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
+import { Bot, RotateCcw, SendHorizontal, Sparkles, X } from "lucide-react";
 import { chatText, suggestedQuestions } from "@/data/chat";
 import { LIMITS } from "@/lib/chat/validate";
 
@@ -175,17 +176,22 @@ export default function ChatWidget() {
         aria-expanded={open}
         aria-controls="chat-panel"
         aria-label={open ? "Close chat" : "Open chat assistant"}
-        className={`fixed bottom-4 right-4 z-50 h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition hover:scale-105 sm:bottom-6 sm:right-6 ${
+        className={`group fixed bottom-4 right-4 z-50 h-14 min-w-14 items-center justify-center gap-2 rounded-full bg-linear-to-br from-primary to-accent px-4 text-primary-foreground shadow-xl shadow-accent/30 transition duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-accent/40 sm:bottom-6 sm:right-6 ${
           open ? "hidden sm:inline-flex" : "inline-flex"
         }`}
       >
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          {open ? (
-            <path d="M6 6l12 12M18 6L6 18" />
-          ) : (
-            <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
-          )}
-        </svg>
+        {/* Soft pulsing ring while the chat is closed */}
+        {!open && (
+          <span aria-hidden="true" className="absolute inset-0 -z-10 animate-ping-slow rounded-full bg-accent/40" />
+        )}
+        {open ? (
+          <X aria-hidden="true" className="h-6 w-6" />
+        ) : (
+          <Bot aria-hidden="true" className="h-6 w-6 transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110" />
+        )}
+        <span aria-hidden="true" className="hidden text-sm font-semibold sm:inline">
+          {open ? "Close" : chatText.title}
+        </span>
       </button>
 
       {/* Chat panel: full screen on phones, a card in the corner on larger screens */}
@@ -199,31 +205,37 @@ export default function ChatWidget() {
         className="fixed inset-0 z-50 flex-col bg-background sm:inset-auto sm:bottom-24 sm:right-6 sm:h-[min(36rem,calc(100dvh-8rem))] sm:w-96 sm:rounded-2xl sm:border sm:border-border sm:shadow-2xl [&:not([hidden])]:flex"
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-          <div>
-            <h2 id="chat-title" className="font-semibold">
-              {chatText.title}
-            </h2>
-            <p className="text-xs text-muted">AI assistant</p>
+        <div className="flex items-center justify-between gap-2 border-b border-border bg-linear-to-r from-accent/10 to-transparent px-4 py-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span aria-hidden="true" className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-accent to-accent-2 text-primary-foreground shadow-md">
+              <Bot className="h-5 w-5" />
+              <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-background bg-emerald-500" />
+            </span>
+            <div>
+              <h2 id="chat-title" className="font-semibold">
+                {chatText.title}
+              </h2>
+              <p className="text-xs text-muted">AI assistant powered by Google Gemini</p>
+            </div>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
               onClick={clearChat}
               disabled={messages.length === 0 && !error}
-              className="rounded-md px-3 py-2 text-sm font-medium text-muted hover:bg-surface hover:text-foreground disabled:opacity-40 disabled:hover:bg-transparent"
+              className="group inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted transition hover:bg-surface hover:text-foreground disabled:opacity-40 disabled:hover:bg-transparent"
             >
-              Clear chat
+              <RotateCcw aria-hidden="true" className="h-4 w-4 transition-transform duration-500 group-enabled:group-hover:-rotate-180" />
+              {/* Icon only on very narrow phones; screen readers still hear the label */}
+              <span className="max-[400px]:sr-only">Clear chat</span>
             </button>
             <button
               type="button"
               onClick={close}
               aria-label="Close chat"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-md hover:bg-surface"
+              className="group inline-flex h-10 w-10 items-center justify-center rounded-lg transition hover:bg-surface hover:text-accent"
             >
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
+              <X aria-hidden="true" className="h-5 w-5 transition-transform duration-300 group-hover:rotate-90" />
             </button>
           </div>
         </div>
@@ -245,9 +257,10 @@ export default function ChatWidget() {
           ))}
 
           {status === "waiting" && (
-            <div className="flex justify-start" role="status">
+            <div className="flex items-end justify-start gap-2" role="status">
               <span className="sr-only">The assistant is typing</span>
-              <span aria-hidden="true" className="flex gap-1 rounded-2xl rounded-bl-sm bg-surface px-4 py-3">
+              <BotAvatar />
+              <span aria-hidden="true" className="flex gap-1 rounded-2xl rounded-bl-sm border border-border bg-surface px-4 py-3">
                 {[0, 150, 300].map((delay) => (
                   <span
                     key={delay}
@@ -274,14 +287,17 @@ export default function ChatWidget() {
 
           {showSuggestions && (
             <div>
-              <p className="mb-2 text-xs font-medium text-muted">Try asking:</p>
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted">
+                <Sparkles aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
+                Try asking:
+              </p>
               <ul className="flex flex-wrap gap-2">
                 {suggestedQuestions.map((q) => (
                   <li key={q}>
                     <button
                       type="button"
                       onClick={() => ask(q)}
-                      className="rounded-full border border-border px-3 py-1.5 text-left text-sm hover:bg-surface"
+                      className="rounded-full border border-accent/40 bg-accent/5 px-3 py-1.5 text-left text-sm transition duration-200 hover:-translate-y-0.5 hover:bg-accent hover:text-primary-foreground"
                     >
                       {q}
                     </button>
@@ -310,17 +326,15 @@ export default function ChatWidget() {
               rows={1}
               maxLength={LIMITS.maxMessageChars}
               aria-describedby="chat-hint"
-              className="max-h-32 min-h-11 flex-1 resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-base placeholder:text-muted focus:border-accent"
+              className="max-h-32 min-h-11 flex-1 resize-none rounded-xl border border-border bg-surface px-3 py-2.5 text-base transition placeholder:text-muted focus:border-accent focus:bg-background"
             />
             <button
               type="submit"
               disabled={busy || !input.trim() || tooLong}
               aria-label="Send message"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-40"
+              className="group inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-primary to-accent text-primary-foreground shadow-md transition hover:shadow-lg hover:shadow-accent/30 disabled:opacity-40 disabled:shadow-none"
             >
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
+              <SendHorizontal aria-hidden="true" className="h-5 w-5 transition-transform duration-300 group-enabled:group-hover:translate-x-0.5" />
             </button>
           </div>
           <p id="chat-hint" className="mt-2 flex justify-between gap-2 text-xs text-muted">
@@ -340,17 +354,29 @@ export default function ChatWidget() {
 function Bubble({ role, children }: { role: Message["role"]; children: string }) {
   const isUser = role === "user";
   return (
-    <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
+    <div className={`flex items-end gap-2 ${isUser ? "justify-end" : "justify-start"}`}>
+      {!isUser && <BotAvatar />}
       <p className="sr-only">{isUser ? "You said:" : "Assistant said:"}</p>
       <p
-        className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+        className={`max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
           isUser
-            ? "rounded-br-sm bg-primary text-primary-foreground"
-            : "rounded-bl-sm bg-surface text-foreground"
+            ? "rounded-br-sm bg-linear-to-br from-primary to-accent text-primary-foreground shadow-md"
+            : "rounded-bl-sm border border-border bg-surface text-foreground"
         }`}
       >
         {children}
       </p>
     </div>
+  );
+}
+
+function BotAvatar() {
+  return (
+    <span
+      aria-hidden="true"
+      className="mb-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-accent to-accent-2 text-primary-foreground"
+    >
+      <Bot className="h-4 w-4" />
+    </span>
   );
 }

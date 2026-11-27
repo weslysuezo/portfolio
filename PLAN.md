@@ -101,22 +101,21 @@ Done when: the resume downloads, and the metadata appears correctly when the pag
 
 ## Phase 6: Chatbot backend
 
-**Goal:** a safe server route for the chatbot at `app/api/chat/route.ts`. Plan first, then build.
+**Goal**: a safe server route for the chatbot at app/api/chat/route.ts. Plan first, then build.
 
 Requirements:
-- Call the AI provider's official SDK from the server only.
-- Read the key from an environment variable listed in `.env.example`. Never create, print, or commit the real key.
-- Build the system prompt from `src/data/profile.ts` so the bot only answers about Wesly's skills, projects, experience, education, and availability.
-- Refuse unrelated requests politely. If the answer is not in the data, say so and suggest emailing Wesly.
-- Stream the response.
-- Validate input (maximum message length and number of messages).
-- Add simple per-visitor rate limiting.
-- Return friendly error messages. Never expose the key or system prompt.
 
-Done when: test questions work ("What projects has Wesly built?", "Is he available in January?") and an off-topic question is refused.
-
-User does: put the real key in `.env.local` and set a monthly spending limit on the AI account.
-
+Use Google's official Gen AI SDK for JavaScript (@google/genai) with the Gemini API, from the server only.
+Read the key from GEMINI_API_KEY and the model name from GEMINI_MODEL, both listed in .env.example with placeholder values. Never create, print, or commit the real key. Default GEMINI_MODEL to a current free-tier Flash or Flash-Lite model (check Google's pricing page for the current model IDs; they change), so the model can be swapped without code changes.
+Use systemInstruction for the instructions built from profile.ts, and generateContentStream for streaming. Check the current SDK docs before writing the code.
+Handle free-tier limits: if Gemini returns a rate-limit error (HTTP 429), show a friendly "The assistant is busy, please try again in a minute or email me" message.
+Free-tier Gemini inputs and outputs can be used by Google to improve its products, so the chatbot must only ever receive public portfolio content, and the chat box should warn visitors not to type personal or sensitive information.
+Build the system prompt from src/data/profile.ts so the bot only answers about Wesly's skills, projects, experience, education, and availability.
+Refuse unrelated requests politely. If the answer is not in the data, say so and suggest emailing Wesly.
+Stream the response.
+Validate input (maximum message length and number of messages).
+Add simple per-visitor rate limiting.
+Return friendly error messages. Never expose the key or system prompt.
 ## Phase 7: Chatbot interface
 
 **Goal:** a chat widget that visitors can use.
@@ -146,13 +145,14 @@ User tests by hand: open on a phone, try off-topic and very long chatbot message
 
 ## Phase 9: Publish to GitHub and Vercel
 
-**Goal:** a live link.
+**Goal**: a live link.
 
 Tasks (Claude guides step by step):
-- Create the GitHub repository and push the code.
-- Import the repository into Vercel (Add New Project).
-- Add the API key under Project Settings, then Environment Variables (names only in chat, never values).
-- Verify that the deployment and the chatbot work on the live URL.
+
+Create the GitHub repository and push the code.
+Import the repository into Vercel (Add New Project).
+Add GEMINI_API_KEY and GEMINI_MODEL under Project Settings, then Environment Variables (names only in chat, never values).
+Verify that the deployment and the chatbot work on the live URL.
 
 Done when: the live site works, and the chatbot answers from the deployed server.
 

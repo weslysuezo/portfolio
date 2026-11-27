@@ -29,3 +29,9 @@ npm run lint    # run ESLint
 ## Environment variables
 
 Copy `.env.example` to `.env.local` and fill in the real values. `.env.local` is ignored by Git and must never be committed.
+
+| Name | Required | What it is |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | Yes, for the chatbot | Google Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey). Server-only. |
+| `GEMINI_MODEL` | No | Gemini model ID. Defaults to `gemini-3.5-flash-lite`. |
+| `NEXT_PUBLIC_SITE_URL` | No | Public site address for link previews and the sitemap. On Vercel the production address is used automatically. |

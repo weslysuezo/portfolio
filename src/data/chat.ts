@@ -6,8 +6,10 @@ const firstName = profile.name.split(" ")[0];
 
 export const chatText = {
   title: `Ask about ${firstName}`,
-  welcome: `Hi! I'm an AI assistant that answers questions about ${profile.name}: skills, projects, experience, and availability. What would you like to know?`,
-  disclaimer: "AI answers can be wrong. Confirm important details by email.",
+  welcome: `Hi! I'm an AI assistant that answers questions about ${profile.name}: skills, projects, experience, and target roles. What would you like to know?`,
+  // Free-tier Gemini chats may be used by Google to improve its products, so visitors are warned.
+  disclaimer:
+    "Please don't type personal or sensitive information. Chats are processed by Google Gemini and may be used to improve Google's products. AI answers can be wrong.",
   placeholder: `Ask a question about ${firstName}...`,
 };
 
@@ -15,6 +17,6 @@ export const chatText = {
 export const suggestedQuestions = [
   `What projects has ${firstName} built?`,
   `What are ${firstName}'s main skills?`,
-  `Is ${firstName} available in January?`,
+  `What roles is ${firstName} looking for?`,
   `How can I contact ${firstName}?`,
 ];

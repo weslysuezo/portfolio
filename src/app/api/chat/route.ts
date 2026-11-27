@@ -1,48 +1,68 @@
-// POST /api/chat: the chatbot's server route.
+// POST /api/chat: the chatbot's server route, powered by Google Gemini.
 //
-// - The API key is read from the server environment and never leaves the server.
+// - The API key (GEMINI_API_KEY) is read from the server environment and never leaves the server.
 // - The system prompt is built from src/data/profile.ts and never sent to the browser.
+// - Free-tier Gemini chats may be used by Google to improve its products, so only public
+//   portfolio content goes into the prompt.
 // - Replies stream back as plain text.
 //
 // Request body:  { "messages": [{ "role": "user", "content": "..." }, ...] }
 // Success:       200, text/plain stream of the reply
 // Failure:       4xx/5xx, JSON { "error": "friendly message" }
 
-import Anthropic from "@anthropic-ai/sdk";
+import { ApiError, GoogleGenAI, type Content, type GenerateContentResponse } from "@google/genai";
 import { profile } from "@/data/profile";
+import { isFilled } from "@/lib/content";
 import { systemPrompt } from "@/lib/chat/systemPrompt";
-import { LIMITS, validateMessages } from "@/lib/chat/validate";
+import { LIMITS, validateMessages, type ChatMessage } from "@/lib/chat/validate";
 import { checkRateLimit, getVisitorId } from "@/lib/chat/rateLimit";
 
-const MODEL = "claude-opus-5-5";
+// A free-tier Flash-Lite model: fast and cheap for short answers.
+// Set GEMINI_MODEL to use a different model without changing code.
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+
+// Caps the reply length (thinking included) so a single answer can't run long.
+const MAX_OUTPUT_TOKENS = 2048;
 
 const firstName = profile.name.split(" ")[0];
-const FALLBACK_REPLY = `Sorry, I can't help with that. I can answer questions about ${firstName}'s skills, projects, experience, and availability.`;
+const FALLBACK_REPLY = `Sorry, I can't help with that. I can answer questions about ${firstName}'s skills, projects, and experience.`;
+const emailMe = isFilled(profile.contact.email) ? ` or email me at ${profile.contact.email}` : "";
 
 function errorResponse(status: number, error: string, headers?: HeadersInit) {
   return Response.json({ error }, { status, headers });
 }
 
-// Maps provider errors to friendly messages. Details are logged on the server only.
+const SETUP_ERROR = "The chatbot isn't set up correctly right now. Please use the Contact section instead.";
+
+// Maps Gemini errors to friendly messages. Details are logged on the server only.
 function providerError(err: unknown) {
-  if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) {
-    console.error("[chat] AI provider rejected the API key or account settings.");
-    return errorResponse(500, "The chatbot isn't set up correctly right now. Please use the Contact section instead.");
-  }
-  if (err instanceof Anthropic.RateLimitError) {
-    console.error("[chat] AI provider rate limit or spending limit reached.");
-    return errorResponse(503, "The chatbot is busy right now. Please try again in a minute.");
-  }
-  if (err instanceof Anthropic.APIConnectionError) {
-    console.error("[chat] Could not reach the AI provider.");
-    return errorResponse(503, "The chatbot couldn't connect. Please try again.");
-  }
-  if (err instanceof Anthropic.APIError) {
-    console.error(`[chat] AI provider error ${err.status}.`);
+  if (err instanceof ApiError) {
+    if (err.status === 429) {
+      console.error("[chat] Gemini rate limit reached (HTTP 429).");
+      return errorResponse(503, `The assistant is busy. Please try again in a minute${emailMe}.`);
+    }
+    if (err.status === 401 || err.status === 403 || (err.status === 400 && /api key/i.test(err.message))) {
+      console.error(`[chat] Gemini rejected the API key (HTTP ${err.status}). Check GEMINI_API_KEY.`);
+      return errorResponse(500, SETUP_ERROR);
+    }
+    if (err.status === 404) {
+      console.error("[chat] Gemini model not found (HTTP 404). Check GEMINI_MODEL.");
+      return errorResponse(500, SETUP_ERROR);
+    }
+    console.error(`[chat] Gemini error (HTTP ${err.status}).`);
     return errorResponse(502, "Something went wrong. Please try again.");
   }
-  console.error("[chat] Unexpected error:", err instanceof Error ? err.message : err);
-  return errorResponse(500, "Something went wrong. Please try again.");
+  // Anything else is usually a network problem reaching Google
+  console.error("[chat] Could not reach Gemini:", err instanceof Error ? err.message : err);
+  return errorResponse(503, "The chatbot couldn't connect. Please try again.");
+}
+
+// Gemini calls the assistant's turns "model" and wraps text in parts.
+function toGeminiContents(messages: ChatMessage[]): Content[] {
+  return messages.map((m) => ({
+    role: m.role === "assistant" ? "model" : "user",
+    parts: [{ text: m.content }],
+  }));
 }
 
 export async function POST(request: Request) {
@@ -78,55 +98,53 @@ export async function POST(request: Request) {
   if (!result.ok) return errorResponse(400, result.error);
 
   // 3. The key must be set on the server (.env.local locally, Vercel settings when live).
-  if (!process.env.ANTHROPIC_API_KEY) {
-    console.error("[chat] ANTHROPIC_API_KEY is not set.");
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    console.error("[chat] GEMINI_API_KEY is not set.");
     return errorResponse(500, "The chatbot isn't set up yet. Please use the Contact section instead.");
   }
 
-  // 4. Ask the model, streaming the reply
-  const client = new Anthropic(); // reads ANTHROPIC_API_KEY from the environment
-  const stream = client.beta.messages.stream(
-    {
-      model: MODEL,
-      max_tokens: 4000,
-      system: systemPrompt,
-      messages: result.messages,
-      output_config: { effort: "low" }, // short factual answers: fast and cheaper
-      // If the model declines a request, the API retries it on a fallback model.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-    },
-    { signal: request.signal }, // stop generating if the visitor closes the chat
-  );
+  // 4. Ask Gemini, streaming the reply
+  const ai = new GoogleGenAI({ apiKey });
 
-  const encoder = new TextEncoder();
-  const events = stream[Symbol.asyncIterator]();
-
-  // Wait for the first event so connection or key problems return a proper error
+  // Wait for the first chunk so key, model, or rate-limit problems return a proper error
   // status instead of a broken stream.
-  let first: IteratorResult<Anthropic.Beta.Messages.BetaRawMessageStreamEvent>;
+  let chunks: AsyncGenerator<GenerateContentResponse>;
+  let first: IteratorResult<GenerateContentResponse>;
   try {
-    first = await events.next();
+    chunks = await ai.models.generateContentStream({
+      model: process.env.GEMINI_MODEL || DEFAULT_MODEL,
+      contents: toGeminiContents(result.messages),
+      config: {
+        systemInstruction: systemPrompt,
+        maxOutputTokens: MAX_OUTPUT_TOKENS,
+        abortSignal: request.signal, // stop reading if the visitor closes the chat
+      },
+    });
+    first = await chunks.next();
   } catch (err) {
     return providerError(err);
   }
 
+  const encoder = new TextEncoder();
+
   const body$ = new ReadableStream<Uint8Array>({
     async start(controller) {
       let sentText = false;
-      const handle = (event: Anthropic.Beta.Messages.BetaRawMessageStreamEvent) => {
-        if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+      const handle = (chunk: GenerateContentResponse) => {
+        const text = chunk.text;
+        if (text) {
           sentText = true;
-          controller.enqueue(encoder.encode(event.delta.text));
+          controller.enqueue(encoder.encode(text));
         }
       };
 
       try {
         if (!first.done) handle(first.value);
-        for (let next = await events.next(); !next.done; next = await events.next()) {
+        for (let next = await chunks.next(); !next.done; next = await chunks.next()) {
           handle(next.value);
         }
-        // Declined with no text (refusal on every model): send a polite fallback.
+        // Blocked or empty reply (for example a safety filter): send a polite fallback.
         if (!sentText) controller.enqueue(encoder.encode(FALLBACK_REPLY));
         controller.close();
       } catch (err) {
@@ -135,8 +153,8 @@ export async function POST(request: Request) {
         controller.error(new Error("stream interrupted"));
       }
     },
-    cancel() {
-      stream.abort();
+    async cancel() {
+      await chunks.return(undefined);
     },
   });
 
