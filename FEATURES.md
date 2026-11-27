@@ -30,6 +30,8 @@ The site is a single page. The navbar links jump to each section.
 - **Download Resume:** in the navbar (a Resume button on large screens), the phone menu, and the Contact section. The file saves as `Wesly-Y-Suezo-Resume.pdf`.
 - **Copy email:** one click copies the address, and the button briefly shows "Copied!" with a checkmark.
 - **Reduced motion:** visitors who turn on "reduce motion" on their device get the same page with the animations switched off.
+- **404 page:** any unknown address shows a styled "Page not found" page with Back to home and Get in Touch buttons. It keeps the navbar, footer, and chat, returns a real 404 status, and tells search engines not to index it.
+- **Loading states:** a shimmering placeholder shows while your photo loads, the chat shows typing dots while waiting for a reply, and Copy email confirms with "Copied!". (A full-page loading spinner was tested and removed: the page is pre-built, so a spinner only caused a flash and a layout jump.)
 
 ## AI chatbot
 
@@ -37,6 +39,7 @@ A floating "Ask about Wesly" button opens a chat assistant powered by Google Gem
 
 **For visitors**
 - A welcome message that says it's an AI assistant answering questions about Wesly.
+- **Direct link:** adding `#chat` to the site address (for example `…vercel.app/#chat`) opens the assistant right away, which is handy for posts and messages.
 - Four suggested questions to tap: projects, main skills, roles he's looking for, and how to contact him.
 - Replies stream in word by word, with a typing indicator while it thinks.
 - Enter sends, and Shift+Enter starts a new line. A character counter appears near the 1,000-character limit.
@@ -80,6 +83,7 @@ A floating "Ask about Wesly" button opens a chat assistant powered by Google Gem
 - Page title and description built from your profile.
 - A preview image (1200×630, your name and title) for links shared on LinkedIn, Facebook, Messenger, X, and other apps.
 - A "WS" favicon.
+- **Lighthouse (production build, November 2026):** mobile 98 performance, 100 accessibility, 100 best practices, 100 SEO; desktop 100, 96, 100, 100. The desktop accessibility note is a heading caught mid-way through its fade-in.
 - `robots.txt` (search engines may index the page but not the chatbot route) and `sitemap.xml`.
 
 ## Security
@@ -95,7 +99,7 @@ A floating "Ask about Wesly" button opens a chat assistant powered by Google Gem
 - Files show up automatically once you add them to `public/`:
   - `public/resume.pdf`: the **Download Resume** buttons (already added). This is a website copy of your resume with the phone number removed. To update it, export your new resume without the phone number and replace this file, keeping the same name.
   - `public/images/intruguard.png` or `public/images/inventory.png` (name set per project in `profile.ts`): replaces the project's header graphic with the image.
-  - `public/images/profile.jpg`: your photo in About (already added).
+  - `public/images/profile.jpg`: your photo in About (already added, compressed from 1.3 MB to 109 KB).
 
 ## Settings (environment variables)
 
@@ -114,3 +118,4 @@ A floating "Ask about Wesly" button opens a chat assistant powered by Google Gem
 | Navbar links and section titles | `src/data/navigation.ts` |
 | Colors and animations | `src/app/globals.css` |
 | The chatbot's rules | `src/lib/chat/systemPrompt.ts` |
+| README screenshots | `docs/screenshots/` |

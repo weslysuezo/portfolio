@@ -74,6 +74,19 @@ export default function ChatWidget() {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [messages, status, open]);
 
+  // A link ending in #chat (for example https://your-site/#chat) opens the assistant right away
+  useEffect(() => {
+    function openFromLink() {
+      if (window.location.hash === "#chat") setOpen(true);
+    }
+    const frame = requestAnimationFrame(openFromLink); // after the page has rendered
+    window.addEventListener("hashchange", openFromLink);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", openFromLink);
+    };
+  }, []);
+
   // Stop any reply in progress if the component goes away
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -175,7 +188,7 @@ export default function ChatWidget() {
         onClick={() => (open ? close() : setOpen(true))}
         aria-expanded={open}
         aria-controls="chat-panel"
-        aria-label={open ? "Close chat" : "Open chat assistant"}
+        aria-label={open ? "Close chat" : `${chatText.title}: open the AI chat assistant`}
         className={`group fixed bottom-4 right-4 z-50 h-14 min-w-14 items-center justify-center gap-2 rounded-full bg-linear-to-br from-primary to-accent px-4 text-primary-foreground shadow-xl shadow-accent/30 transition duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-accent/40 sm:bottom-6 sm:right-6 ${
           open ? "hidden sm:inline-flex" : "inline-flex"
         }`}

@@ -58,13 +58,16 @@ export default function About() {
               className="absolute inset-0 translate-x-3 translate-y-3 rounded-[1.75rem] border-2 border-accent/40 transition duration-500 group-hover:translate-x-4 group-hover:translate-y-4"
             />
             <div className="relative overflow-hidden rounded-[1.75rem] border-4 border-card shadow-2xl">
+              {/* Shimmering placeholder while the photo loads; the photo covers it once it arrives */}
+              <div aria-hidden="true" className="absolute inset-0 animate-pulse bg-surface" />
               <Image
                 src={profile.photo}
                 alt={profile.photoAlt ?? `Photo of ${profile.name}`}
                 width={288}
                 height={288}
+                sizes="(min-width: 768px) 272px, 176px"
                 // The photo is a tall portrait: crop to a square near the top so the face stays in view
-                className="aspect-square w-full object-cover object-[50%_15%] transition duration-700 group-hover:scale-105"
+                className="relative aspect-square w-full object-cover object-[50%_15%] transition duration-700 group-hover:scale-105"
               />
             </div>
           </div>
