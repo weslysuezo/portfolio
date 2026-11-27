@@ -5,6 +5,7 @@ import Footer from "@/components/Footer";
 import InlineScript from "@/components/InlineScript";
 import { themeScript } from "@/lib/theme";
 import { profile } from "@/data/profile";
+import { siteDescription, siteTitle, siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({
@@ -12,10 +13,27 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
-// Full SEO and sharing tags are added in Phase 5
+// Page title, description, and link-preview tags.
+// The preview image comes from opengraph-image.tsx and twitter-image.tsx, the favicon from icon.svg.
 export const metadata: Metadata = {
-  title: `${profile.name} | ${profile.title}`,
-  description: `Portfolio of ${profile.name}, ${profile.title}.`,
+  metadataBase: new URL(siteUrl),
+  title: siteTitle,
+  description: siteDescription,
+  authors: [{ name: profile.name }],
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: profile.name,
+    title: siteTitle,
+    description: siteDescription,
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: siteTitle,
+    description: siteDescription,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

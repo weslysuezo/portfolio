@@ -42,7 +42,7 @@ export function ButtonLink({
   href: string;
   children: ReactNode;
   variant?: "primary" | "secondary";
-  download?: boolean;
+  download?: boolean | string; // a string sets the saved file's name
 }) {
   const external = href.startsWith("http");
   const styles =
@@ -53,7 +53,7 @@ export function ButtonLink({
   return (
     <a
       href={href}
-      download={download || undefined}
+      download={download === true ? "" : download || undefined}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       className={`inline-flex min-h-11 items-center justify-center rounded-md px-5 py-2.5 text-sm font-semibold transition ${styles}`}
     >

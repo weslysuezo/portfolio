@@ -23,7 +23,10 @@ export default function Hero() {
 
         <div className="mt-10 flex flex-wrap gap-3">
           {hasResume && (
-            <ButtonLink href={profile.resumeUrl} download>
+            <ButtonLink
+              href={profile.resumeUrl}
+              download={`${profile.name.replace(/[^A-Za-z]+/g, "-")}-Resume.pdf`}
+            >
               Download Resume
             </ButtonLink>
           )}
