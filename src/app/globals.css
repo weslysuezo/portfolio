@@ -1,26 +1,68 @@
 @import "tailwindcss";
 
-:root {
+/* Dark mode follows the data-theme attribute on <html>, set by the theme script and toggle. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ---------- Color tokens: navy and white ---------- */
+
+:root,
+[data-theme="light"] {
   --background: #ffffff;
-  --foreground: #171717;
+  --surface: #f3f6fb; /* cards and alternate sections */
+  --foreground: #0b1f3a; /* navy text */
+  --muted: #475569; /* secondary text, 7.6:1 on white */
+  --border: #d6deea;
+  --primary: #0b1f3a; /* navy buttons */
+  --primary-foreground: #ffffff;
+  --accent: #1d4ed8; /* links and focus ring */
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --background: #0a1628; /* deep navy */
+  --surface: #12223b;
+  --foreground: #f1f5f9;
+  --muted: #b6c2d4; /* 9:1 on the background */
+  --border: #24385a;
+  --primary: #ffffff; /* white buttons on navy */
+  --primary-foreground: #0b1f3a;
+  --accent: #93c5fd;
+  color-scheme: dark;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-inter);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* ---------- Base ---------- */
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem; /* keep section headings clear of the sticky navbar */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Visible focus ring for keyboard users */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
