@@ -89,6 +89,7 @@ export type Profile = {
   photoAlt?: string;
   about: string[];
   availability: Availability;
+  callToAction: string;
   skills: SkillGroup[];
   experience: Experience[];
   projects: Project[];
@@ -138,6 +139,10 @@ export const profile: Profile = {
     workSetup: "TODO: e.g. On-site, hybrid, or remote",
     targetRoles: ["Junior AI Engineer", "Junior Software Engineer"],
   },
+
+  // Call to action in the Contact section
+  callToAction:
+    "TODO: e.g. I'd love to hear about junior roles on your team. Email me and I'll reply within a day.",
 
   // Skills, grouped. List only skills you can talk about in an interview.
   skills: [
